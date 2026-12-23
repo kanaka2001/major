@@ -61,10 +61,22 @@ def main():
             "path": resolve_sample("assets/sample_images/aloe_vera.jpg", "dataset/Aloe_Vera/general/Aloe_Vera_general_00206.jpg")
         },
         {
-            "tag": "sample3_catharanthus",
+            "tag": "sample3_ginger",
+            "name": "Ginger",
+            "part": "general",
+            "path": resolve_sample("dataset/Ginger/general/Ginger_general_00044.jpg", "dataset/Ginger/general/Ginger_general_00005.jpg")
+        },
+        {
+            "tag": "sample4_catharanthus",
             "name": "Catharanthus_Roseus",
             "part": "leaf",
             "path": resolve_sample("assets/sample_images/periwinkle.jpg", "dataset/Catharanthus_Roseus/leaf/Catharanthus_Roseus_leaf_00151.jpg")
+        },
+        {
+            "tag": "sample5_neem",
+            "name": "Neem",
+            "part": "general",
+            "path": resolve_sample("dataset/Neem/general/Neem_general_00278.jpg", "dataset/Neem/general/Neem_general_00236.jpg")
         }
     ]
 
@@ -163,7 +175,16 @@ def main():
             html_body = resp.read().decode("utf-8")
             assert resp.status == 200
             assert "Intelligent Medicinal Plant" in html_body
-            print("      GET / -> HTTP 200 OK (HTML Dashboard verified)")
+            assert "Model Benchmark" in html_body
+            print("      GET / -> HTTP 200 OK (HTML Dashboard + Benchmark Tab verified)")
+
+        # Test GET /api/benchmark
+        bench_url = f"http://127.0.0.1:{test_port}/api/benchmark"
+        with urllib.request.urlopen(bench_url, timeout=5) as resp:
+            assert resp.status == 200
+            bench_resp = json.loads(resp.read().decode("utf-8"))
+            assert "html" in bench_resp
+            print(f"      GET /api/benchmark -> HTTP 200 OK (status: {bench_resp['status']})")
 
         # Test POST /api/analyze
         post_url = f"http://127.0.0.1:{test_port}/api/analyze"

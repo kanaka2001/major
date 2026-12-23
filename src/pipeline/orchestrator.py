@@ -76,11 +76,13 @@ def analyze_medicinal_plant(
     confidence_threshold: float = 0.60,
     entropy_threshold: float = 0.45,
     generate_xai: bool = True,
+    use_tta: bool = True,
     output_dir: str = "reports/pipeline_runs"
 ) -> Dict[str, Any]:
     """
-    Master end-to-end analysis pipeline linking vision, XAI, uncertainty detection,
-    and pharmacopoeial knowledge retrieval.
+    Master end-to-end analysis pipeline linking vision (with torch.inference_mode(),
+    channels_last layout, and 3-view TTA), XAI, uncertainty detection, and pharmacopoeial
+    knowledge retrieval.
 
     Args:
         image_input: File path, Path object, PIL Image, or NumPy array representing a plant photo.
@@ -88,6 +90,7 @@ def analyze_medicinal_plant(
         confidence_threshold: Top-1 probability threshold for uncertainty gating (default: 0.60).
         entropy_threshold: Normalized Shannon entropy threshold for uncertainty gating (default: 0.45).
         generate_xai: Whether to generate Grad-CAM and ViT Attention Rollout plots (default: True).
+        use_tta: Whether to apply 3-view Test-Time Augmentation (orig + hflip + center crop).
         output_dir: Output directory for diagnostic plots and run telemetry.
 
     Returns:
@@ -138,7 +141,11 @@ def analyze_medicinal_plant(
     pipeline.uncertainty_router.confidence_threshold = float(confidence_threshold)
     pipeline.uncertainty_router.entropy_threshold = float(entropy_threshold)
 
-    route_res = pipeline.uncertainty_router.route(temp_image_path, organ_hint=organ_hint)
+    route_res = pipeline.uncertainty_router.route(
+        temp_image_path,
+        organ_hint=organ_hint,
+        use_tta=use_tta
+    )
 
     # Restore default thresholds
     pipeline.uncertainty_router.confidence_threshold = old_conf_thresh
@@ -156,11 +163,22 @@ def analyze_medicinal_plant(
     uncertainty_metrics = route_res.get("uncertainty_metrics", {})
     fallback_payload = route_res.get("fallback_payload")
 
-    # If routed to fallback, determine candidate species from fallback
+    # If routed to live Pl@ntNet fallback, surface verified Pl@ntNet fields
+    plantnet_details = None
     if is_uncertain and fallback_payload:
         best_match = fallback_payload.get("bestMatch")
         if best_match and fallback_payload.get("status") in ("success", "simulated_fallback"):
             detected_species = best_match
+        if fallback_payload.get("provider") == "plantnet_v2_live_api" and fallback_payload.get("status") == "success":
+            plantnet_details = {
+                "scientific_name": fallback_payload.get("scientific_name"),
+                "common_names": fallback_payload.get("common_names", []),
+                "family": fallback_payload.get("family", "Unknown"),
+                "confidence_score": fallback_payload.get("confidence_score", 0.0),
+                "top_alternatives": fallback_payload.get("top_alternatives", []),
+                "organ_sent": fallback_payload.get("organ_sent")
+            }
+            confidence = float(plantnet_details["confidence_score"] or confidence)
 
     # -------------------------------------------------------------------------
     # 3. Multimodal Explainable AI Diagnostics (Grad-CAM + Rollout + AFS)
@@ -247,15 +265,19 @@ def analyze_medicinal_plant(
         "status_banner": status_banner,
         "identification": {
             "detected_species": detected_species,
-            "scientific_name": taxonomy.get("scientific_name", detected_species),
-            "botanical_family": taxonomy.get("botanical_family", "Unknown"),
+            "scientific_name": (plantnet_details or {}).get("scientific_name") or taxonomy.get("scientific_name", detected_species),
+            "common_names": (plantnet_details or {}).get("common_names") or list((taxonomy.get("vernacular_names") or {}).values()),
+            "botanical_family": (plantnet_details or {}).get("family") or taxonomy.get("botanical_family", "Unknown"),
             "confidence": round(confidence, 4),
             "confidence_percentage": f"{confidence * 100:.2f}%",
             "detected_organ": detected_organ,
             "source_engine": routing_source,
             "is_uncertain": is_uncertain,
             "routing_reason": routing_reason,
-            "top5_candidates": local_pred.get("top5_candidates", [])
+            "tta_views": local_pred.get("tta_views", 3 if use_tta else 1),
+            "memory_format": local_pred.get("memory_format", "channels_last"),
+            "top5_candidates": local_pred.get("top5_candidates", []),
+            "plantnet_verification": plantnet_details
         },
         "uncertainty_metrics": {
             "top1_confidence": uncertainty_metrics.get("top1_confidence", round(confidence, 4)),

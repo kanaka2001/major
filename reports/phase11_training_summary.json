@@ -1,0 +1,267 @@
+{
+  "phase": "Phase 11 Full-Split Generalization Training",
+  "timestamp": "2026-12-22 16:44:13 UTC",
+  "zero_leakage_enforced": true,
+  "device": "cpu",
+  "total_training_seconds": 576.17,
+  "split_stats": {
+    "total_curated_species": 14,
+    "background_species_stage_a": 60,
+    "background_species_stage_b": 250,
+    "stage_a_total": 898,
+    "stage_b_total": 3575,
+    "per_species": {
+      "Aloe_Vera": {
+        "total_train_available": 1976,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "general": 26,
+          "leaf": 234
+        }
+      },
+      "Ginger": {
+        "total_train_available": 58,
+        "stage_a_selected": 58,
+        "stage_b_selected": 58,
+        "stage_b_organs": {
+          "general": 58
+        }
+      },
+      "Tulsi": {
+        "total_train_available": 4014,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 235,
+          "general": 25
+        }
+      },
+      "Neem": {
+        "total_train_available": 4376,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 235,
+          "general": 25
+        }
+      },
+      "Turmeric": {
+        "total_train_available": 643,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 184,
+          "general": 25,
+          "whole_plant": 51
+        }
+      },
+      "Ashwagandha": {
+        "total_train_available": 813,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "general": 31,
+          "leaf": 229
+        }
+      },
+      "Moringa": {
+        "total_train_available": 1743,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 235,
+          "general": 25
+        }
+      },
+      "Centella_Asiatica": {
+        "total_train_available": 1585,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 260
+        }
+      },
+      "Hibiscus": {
+        "total_train_available": 2282,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 235,
+          "general": 25
+        }
+      },
+      "Catharanthus_Roseus": {
+        "total_train_available": 391,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "general": 63,
+          "leaf": 197
+        }
+      },
+      "Mango": {
+        "total_train_available": 702,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 195,
+          "general": 65
+        }
+      },
+      "Guava": {
+        "total_train_available": 655,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 201,
+          "general": 59
+        }
+      },
+      "Lemon": {
+        "total_train_available": 1967,
+        "stage_a_selected": 60,
+        "stage_b_selected": 260,
+        "stage_b_organs": {
+          "leaf": 235,
+          "general": 25
+        }
+      },
+      "Tomato": {
+        "total_train_available": 147,
+        "stage_a_selected": 60,
+        "stage_b_selected": 147,
+        "stage_b_organs": {
+          "general": 44,
+          "leaf": 103
+        }
+      }
+    }
+  },
+  "stage_a_history": [
+    {
+      "epoch": 1,
+      "loss_total": 4.3742,
+      "loss_species": 3.5532,
+      "loss_organ": 0.8203,
+      "loss_ood": 22.2309,
+      "train_acc_pct": 35.86,
+      "lr": 0.0025635891039679556,
+      "elapsed_sec": 100.02
+    },
+    {
+      "epoch": 2,
+      "loss_total": 2.1564,
+      "loss_species": 1.3581,
+      "loss_organ": 0.4401,
+      "loss_ood": 25.7622,
+      "train_acc_pct": 75.06,
+      "lr": 0.0015099999999999998,
+      "elapsed_sec": 97.36
+    },
+    {
+      "epoch": 3,
+      "loss_total": 1.1424,
+      "loss_species": 0.8268,
+      "loss_organ": 0.1791,
+      "loss_ood": 10.1252,
+      "train_acc_pct": 89.2,
+      "lr": 0.0004564108960320442,
+      "elapsed_sec": 97.39
+    },
+    {
+      "epoch": 4,
+      "loss_total": 0.9381,
+      "loss_species": 0.7264,
+      "loss_organ": 0.1411,
+      "loss_ood": 6.5488,
+      "train_acc_pct": 91.31,
+      "lr": 2e-05,
+      "elapsed_sec": 98.28
+    }
+  ],
+  "stage_b_calibration": {
+    "species_train_acc_pct": 97.64,
+    "organ_train_acc_pct": 100.0,
+    "ginger_aug_multiplier": 4,
+    "ood_noise_avg_conf": 0.0027,
+    "ood_noise_avg_entropy": 0.9993
+  },
+  "validation_sanity": {
+    "overall_top1_acc_pct": 89.48,
+    "overall_top5_acc_pct": 98.66,
+    "core_focus_acc_pct": 85.87,
+    "per_species": {
+      "Aloe_Vera": {
+        "correct": 40,
+        "total": 40,
+        "acc_pct": 100.0
+      },
+      "Ginger": {
+        "correct": 12,
+        "total": 12,
+        "acc_pct": 100.0
+      },
+      "Tulsi": {
+        "correct": 27,
+        "total": 40,
+        "acc_pct": 67.5
+      },
+      "Neem": {
+        "correct": 33,
+        "total": 40,
+        "acc_pct": 82.5
+      },
+      "Turmeric": {
+        "correct": 37,
+        "total": 40,
+        "acc_pct": 92.5
+      },
+      "Ashwagandha": {
+        "correct": 40,
+        "total": 40,
+        "acc_pct": 100.0
+      },
+      "Moringa": {
+        "correct": 35,
+        "total": 40,
+        "acc_pct": 87.5
+      },
+      "Centella_Asiatica": {
+        "correct": 38,
+        "total": 40,
+        "acc_pct": 95.0
+      },
+      "Hibiscus": {
+        "correct": 33,
+        "total": 40,
+        "acc_pct": 82.5
+      },
+      "Catharanthus_Roseus": {
+        "correct": 38,
+        "total": 40,
+        "acc_pct": 95.0
+      },
+      "Mango": {
+        "correct": 37,
+        "total": 40,
+        "acc_pct": 92.5
+      },
+      "Guava": {
+        "correct": 33,
+        "total": 40,
+        "acc_pct": 82.5
+      },
+      "Lemon": {
+        "correct": 36,
+        "total": 40,
+        "acc_pct": 90.0
+      },
+      "Tomato": {
+        "correct": 29,
+        "total": 31,
+        "acc_pct": 93.55
+      }
+    }
+  }
+}

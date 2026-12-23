@@ -23,6 +23,8 @@ import sys
 import json
 import base64
 import mimetypes
+import shutil
+import time
 from pathlib import Path
 from typing import Dict, Any, Optional, Tuple
 from http.server import HTTPServer, BaseHTTPRequestHandler
@@ -33,6 +35,44 @@ if WORKSPACE_ROOT not in sys.path:
     sys.path.insert(0, WORKSPACE_ROOT)
 
 from src.pipeline.orchestrator import analyze_medicinal_plant
+
+# -----------------------------------------------------------------------------
+# Auto-Segregation Helper for Tested Images (Confidence >= 80%)
+# -----------------------------------------------------------------------------
+
+def auto_segregate_high_confidence(
+    image_input: Any,
+    res: Dict[str, Any],
+    threshold: float = 0.80,
+    results_dir: str = "results"
+) -> Optional[str]:
+    """
+    Automatically segregates images tested in the dashboard with >= 80% confidence
+    into results/<Species>/<image_name>.jpg
+    """
+    try:
+        ident = res.get("identification", {})
+        conf = float(ident.get("confidence", 0.0))
+        species = ident.get("detected_species")
+        is_uncertain = ident.get("is_uncertain", False)
+
+        if conf >= threshold and species and not is_uncertain and species != "Unknown":
+            out_root = os.path.join(WORKSPACE_ROOT, results_dir, species)
+            os.makedirs(out_root, exist_ok=True)
+            pct = int(conf * 100)
+
+            dest_filename = f"tested_{int(time.time()*1000)}_conf_{pct}pct.jpg"
+            dest_path = os.path.join(out_root, dest_filename)
+
+            if isinstance(image_input, (str, Path)) and os.path.exists(str(image_input)):
+                shutil.copy2(str(image_input), dest_path)
+                return dest_path
+            elif hasattr(image_input, "save"):
+                image_input.convert("RGB").save(dest_path, "JPEG", quality=95)
+                return dest_path
+    except Exception as e:
+        print(f"[Auto-Segregation] Warning: {e}")
+    return None
 
 # -----------------------------------------------------------------------------
 # Rich Python HTML Formatters (for Gradio Blocks & Server-Side Rendering)
@@ -242,6 +282,177 @@ def format_phyto_html(pk: Dict[str, Any]) -> str:
     """
 
 # -----------------------------------------------------------------------------
+# Model Benchmark Comparison Formatter (reads reports/benchmark_comparison.json)
+# -----------------------------------------------------------------------------
+
+def load_benchmark_report() -> Optional[Dict[str, Any]]:
+    bench_path = os.path.join(WORKSPACE_ROOT, "reports", "benchmark_comparison.json")
+    if not os.path.isfile(bench_path):
+        return None
+    try:
+        with open(bench_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return None
+
+
+def format_benchmark_html(report: Optional[Dict[str, Any]] = None) -> str:
+    if report is None:
+        report = load_benchmark_report()
+    if not report:
+        return (
+            '<div style="padding: 20px; color: #94a3b8; background: #0f172a; border: 1px dashed #334155; border-radius: 8px;">'
+            'Benchmark report not generated yet. Run <code>.venv/bin/python3 scripts/benchmark_models.py</code> to populate '
+            '<code>reports/benchmark_comparison.json</code>.</div>'
+        )
+
+    base = report["models"]["baseline_mobilenetv2"]
+    hyb = report["models"]["hybrid_cnn_vit"]
+    abl = report.get("ablation_insight", {})
+    splits = report.get("split_sizes", {})
+
+    def _row(label, b_val, h1_val, ht_val="—"):
+        return (
+            f'<tr>'
+            f'<td style="padding:9px 12px; border-bottom:1px solid #33415550; color:#e2e8f0; font-weight:600;">{label}</td>'
+            f'<td style="padding:9px 12px; border-bottom:1px solid #33415550; text-align:right; color:#cbd5e1;">{b_val}</td>'
+            f'<td style="padding:9px 12px; border-bottom:1px solid #33415550; text-align:right; color:#38bdf8; font-weight:600;">{h1_val}</td>'
+            f'<td style="padding:9px 12px; border-bottom:1px solid #33415550; text-align:right; color:#34d399; font-weight:700;">{ht_val}</td>'
+            f'</tr>'
+        )
+
+    rows = "".join([
+        _row("Parameters (M)", f"{base['parameters_m']:.2f} M", f"{hyb['parameters_m']:.2f} M", f"{hyb['parameters_m']:.2f} M"),
+        _row("Compute (GFLOPs)", f"{base['flops_g']:.3f}", f"{hyb['flops_g']:.3f}", f"{hyb['flops_g']*3:.3f}"),
+        _row("CPU Latency (ms/image)", f"{base['latency_ms_1view']:.2f} ms", f"{hyb['latency_ms_1view']:.2f} ms", f"{hyb['latency_ms_3view_tta']:.2f} ms"),
+        _row("Val Top-1 Accuracy [14-Species]", f"{base['val']['full_multi_species']['top1_accuracy_pct']:.2f}%", f"{hyb['val']['full_multi_species']['top1_accuracy_pct']:.2f}%", "—"),
+        _row("Val Top-5 Accuracy [14-Species]", f"{base['val']['full_multi_species']['top5_accuracy_pct']:.2f}%", f"{hyb['val']['full_multi_species']['top5_accuracy_pct']:.2f}%", "—"),
+        _row("Val Macro F1 [14-Species]", f"{base['val']['full_multi_species']['macro_f1']:.4f}", f"{hyb['val']['full_multi_species']['macro_f1']:.4f}", "—"),
+        _row("Unseen Test Top-1 Accuracy", f"{base['test']['full_multi_species']['top1_accuracy_pct']:.2f}%", f"{hyb['test']['full_multi_species']['top1_accuracy_pct']:.2f}%", f"{hyb['test_3view_tta']['full_multi_species']['top1_accuracy_pct']:.2f}%"),
+        _row("Unseen Test Top-5 Accuracy", f"{base['test']['full_multi_species']['top5_accuracy_pct']:.2f}%", f"{hyb['test']['full_multi_species']['top5_accuracy_pct']:.2f}%", f"{hyb['test_3view_tta']['full_multi_species']['top5_accuracy_pct']:.2f}%"),
+        _row("Unseen Test Macro F1", f"{base['test']['full_multi_species']['macro_f1']:.4f}", f"{hyb['test']['full_multi_species']['macro_f1']:.4f}", f"{hyb['test_3view_tta']['full_multi_species']['macro_f1']:.4f}"),
+        _row("Core Focus Val Acc (Aloe/Ginger/Tulsi)", f"{base['val']['core_focus']['top1_accuracy_pct']:.2f}%", f"{hyb['val']['core_focus']['top1_accuracy_pct']:.2f}%", "—"),
+        _row("Core Focus Unseen Test Acc", f"{base['test']['core_focus']['top1_accuracy_pct']:.2f}%", f"{hyb['test']['core_focus']['top1_accuracy_pct']:.2f}%", f"{hyb['test_3view_tta']['core_focus']['top1_accuracy_pct']:.2f}%"),
+    ])
+
+    core_rows = ""
+    for sp in splits.get("core_focus_species", ["Aloe_Vera", "Ginger", "Tulsi"]):
+        b_pc = base["test"]["core_focus"]["per_class"].get(sp, {})
+        h_pc = hyb["test"]["core_focus"]["per_class"].get(sp, {})
+        ht_pc = hyb["test_3view_tta"]["core_focus"]["per_class"].get(sp, {})
+        core_rows += _row(
+            f"{sp.replace('_', ' ')} (n={b_pc.get('support', 0)})",
+            f"{b_pc.get('accuracy_pct', 0):.1f}% (F1 {b_pc.get('f1_score', 0):.3f})",
+            f"{h_pc.get('accuracy_pct', 0):.1f}% (F1 {h_pc.get('f1_score', 0):.3f})",
+            f"{ht_pc.get('accuracy_pct', 0):.1f}% (F1 {ht_pc.get('f1_score', 0):.3f})",
+        )
+
+    def _signed(v, suffix="%"):
+        sign = "+" if v >= 0 else ""
+        return f"{sign}{v:.2f}{suffix}" if suffix == "%" else f"{sign}{v:.4f}"
+
+    return f"""
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #f8fafc;">
+        <div style="background: #0f172a; border: 1px solid #334155; border-radius: 8px; padding: 14px 16px; margin-bottom: 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                <div style="font-size:14px; font-weight:700; color:#34d399;">📊 Hybrid CNN–ViT vs. Baseline CNN (Standalone MobileNetV2)</div>
+                <span style="background:#065f4630; color:#34d399; border:1px solid #05966950; padding:3px 10px; border-radius:9999px; font-size:11px; font-weight:700;">Zero Data Leakage Verified</span>
+            </div>
+            <p style="margin:0; font-size:12.5px; color:#94a3b8;">
+                Identical 224×224 RGB preprocessing &bull; Shared Train: <strong>{splits.get('train_shared', 0):,}</strong> &bull;
+                Held-out Val: <strong>{splits.get('val_evaluated', 0):,}</strong> &bull;
+                Unseen Test: <strong>{splits.get('test_unseen_evaluated', 0):,}</strong>
+            </p>
+        </div>
+
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin-bottom:14px;">
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px 12px;">
+                <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Test Top-1 Gain (1-View)</div>
+                <div style="font-size:18px; font-weight:700; color:#38bdf8;">{_signed(abl.get('test_top1_acc_gain_pct', 0))}</div>
+            </div>
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px 12px;">
+                <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Test Top-1 Gain (3-TTA)</div>
+                <div style="font-size:18px; font-weight:700; color:#34d399;">{_signed(abl.get('test_tta_top1_acc_gain_pct', 0))}</div>
+            </div>
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px 12px;">
+                <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Test Macro F1 Gain (TTA)</div>
+                <div style="font-size:18px; font-weight:700; color:#34d399;">{_signed(abl.get('test_tta_macro_f1_gain', 0), '')}</div>
+            </div>
+            <div style="background:#0f172a; border:1px solid #334155; border-radius:6px; padding:10px 12px;">
+                <div style="font-size:11px; color:#94a3b8; text-transform:uppercase;">Core Focus Gain (TTA)</div>
+                <div style="font-size:18px; font-weight:700; color:#f59e0b;">{_signed(abl.get('core_focus_test_tta_acc_gain_pct', 0))}</div>
+            </div>
+        </div>
+
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:14px; margin-bottom:14px; overflow-x:auto;">
+            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                <thead>
+                    <tr style="background:#1e293b; color:#94a3b8; font-size:11px; text-transform:uppercase;">
+                        <th style="text-align:left; padding:8px 12px;">Metric</th>
+                        <th style="text-align:right; padding:8px 12px;">Baseline CNN</th>
+                        <th style="text-align:right; padding:8px 12px;">Hybrid (1-View)</th>
+                        <th style="text-align:right; padding:8px 12px;">Hybrid (3-TTA)</th>
+                    </tr>
+                </thead>
+                <tbody>{rows}</tbody>
+            </table>
+        </div>
+
+        <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:14px; overflow-x:auto;">
+            <div style="font-size:13px; font-weight:700; color:#34d399; margin-bottom:8px;">🌿 Core Focus Subset — Unseen Test Breakdown</div>
+            <table style="width:100%; border-collapse:collapse; font-size:12.5px;">
+                <thead>
+                    <tr style="background:#1e293b; color:#94a3b8; font-size:11px; text-transform:uppercase;">
+                        <th style="text-align:left; padding:8px 12px;">Species</th>
+                        <th style="text-align:right; padding:8px 12px;">Baseline CNN</th>
+                        <th style="text-align:right; padding:8px 12px;">Hybrid (1-View)</th>
+                        <th style="text-align:right; padding:8px 12px;">Hybrid (3-TTA)</th>
+                    </tr>
+                </thead>
+                <tbody>{core_rows}</tbody>
+            </table>
+        </div>
+    </div>
+    """
+
+
+def format_medicinal_summary_html(res: Dict[str, Any]) -> str:
+    """Concise VTU Medicinal Uses Panel combining Ayurvedic uses, bioactives, clinical evidence & safety."""
+    pk = res.get("pharmacopoeial_knowledge", {})
+    ident = res.get("identification", {})
+    summary = res.get("executive_clinical_summary", {})
+    clin = pk.get("clinical_evidence", {})
+    indications = clin.get("evaluated_indications", [])[:5]
+    ind_li = "".join([f"<li>{i}</li>" for i in indications]) or "<li>Traditional ethnomedicinal reference; consult pharmacopoeia for clinical indications.</li>"
+    common_names = ident.get("common_names") or []
+    common_str = ", ".join(common_names[:4]) if common_names else ident.get("detected_species", "N/A")
+    return f"""
+    <div style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:14px; margin-bottom:12px; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; color:#f8fafc;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+                <div style="font-size:15px; font-weight:700; color:#34d399;">🌿 {ident.get('detected_species','Unknown').replace('_',' ')} <span style="font-weight:400; color:#94a3b8;">({common_str})</span></div>
+                <div style="font-size:13px; color:#cbd5e1;"><em>{ident.get('scientific_name','Unknown')}</em> &bull; Family: <strong>{ident.get('botanical_family','Unknown')}</strong></div>
+            </div>
+            <span style="background:#0284c725; color:#38bdf8; border:1px solid #0284c750; padding:4px 10px; border-radius:9999px; font-size:11px; font-weight:700;">{ident.get('source_engine','local_hybrid_model')}</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px; font-size:12.5px;">
+            <div style="background:#1e293b; border-radius:6px; padding:10px;">
+                <div style="color:#94a3b8; font-size:11px; text-transform:uppercase; margin-bottom:4px;">Ayurvedic & Traditional Uses</div>
+                <div style="color:#fde68a; margin-bottom:4px;">{summary.get('ayurvedic_energetics','N/A')}</div>
+                <ul style="margin:0; padding-left:16px; color:#cbd5e1;">{ind_li}</ul>
+            </div>
+            <div style="background:#1e293b; border-radius:6px; padding:10px;">
+                <div style="color:#94a3b8; font-size:11px; text-transform:uppercase; margin-bottom:4px;">Bioactives & Clinical Evidence</div>
+                <div style="color:#38bdf8; margin-bottom:6px;"><strong>Bioactives:</strong> {summary.get('primary_bioactives','N/A')}</div>
+                <div style="color:#a7f3d0; margin-bottom:6px;"><strong>Evidence:</strong> {summary.get('clinical_evidence_grade','N/A')}</div>
+                <div style="color:#fca5a5;"><strong>Safety:</strong> {summary.get('safety_advisory','Consult a qualified practitioner.')}</div>
+            </div>
+        </div>
+    </div>
+    """
+
+
+# -----------------------------------------------------------------------------
 # Gradio Blocks Application Definition
 # -----------------------------------------------------------------------------
 
@@ -275,18 +486,26 @@ def build_gradio_blocks():
             output_dir=os.path.join(WORKSPACE_ROOT, "reports", "pipeline_runs")
         )
 
-        # 1. Status Banner
+        # Auto-segregate images with >= 80% accuracy/confidence into results/
+        auto_segregate_high_confidence(image, res, threshold=0.80)
+
+        # 1. Status Banner + Medicinal Uses Summary Card
         banner_color = "#10b981" if not res["identification"]["is_uncertain"] else "#f59e0b"
+        routing_badge = "Local Hybrid CNN–ViT (3-View TTA)" if not res["identification"]["is_uncertain"] else ("Pl@ntNet API Verification" if "live" in res["identification"].get("source_engine", "") or res["identification"].get("plantnet_verification") else "Pl@ntNet Fallback Required")
         banner_html = f"""
         <div style="background-color: {banner_color}18; border-left: 5px solid {banner_color}; padding: 14px 18px; border-radius: 6px; margin-bottom: 12px;">
-            <h3 style="margin: 0 0 6px 0; color: {banner_color}; font-size: 16px;">{res['status_banner']}</h3>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; margin-bottom:6px;">
+                <h3 style="margin: 0; color: {banner_color}; font-size: 16px;">{res['status_banner']}</h3>
+                <span style="background:{banner_color}25; color:{banner_color}; border:1px solid {banner_color}66; padding:2px 10px; border-radius:9999px; font-size:11px; font-weight:700;">{routing_badge}</span>
+            </div>
             <p style="margin: 0; font-size: 14px; color: #374151;">
-                <strong>Detected:</strong> {res['identification']['detected_species']} ({res['identification']['scientific_name']}) &nbsp;|&nbsp; 
-                <strong>Confidence:</strong> {res['identification']['confidence_percentage']} &nbsp;|&nbsp; 
-                <strong>Organ:</strong> {res['identification']['detected_organ']} &nbsp;|&nbsp; 
-                <strong>Latency:</strong> {res['latency_profile']['total_latency_ms']} ms
+                <strong>Species:</strong> {res['identification']['detected_species'].replace('_',' ')} (<em>{res['identification']['scientific_name']}</em>, {res['identification']['botanical_family']}) &nbsp;|&nbsp;
+                <strong>Confidence:</strong> {res['identification']['confidence_percentage']} &nbsp;|&nbsp;
+                <strong>Organ:</strong> {res['identification']['detected_organ']} &nbsp;|&nbsp;
+                <strong>Latency:</strong> {res['latency_profile']['total_latency_ms']} ms (Infer: {res['latency_profile']['model_inference_ms']} ms)
             </p>
         </div>
+        {format_medicinal_summary_html(res)}
         """
 
         # 2. XAI Diagnostic Image
@@ -380,6 +599,8 @@ def build_gradio_blocks():
                         out_clin = gr.HTML(label="Peer-Reviewed Clinical Registries (WHO/CTRI/NCCIH)")
                     with gr.TabItem("🧪 Phytochemistry & Safety"):
                         out_phyto = gr.HTML(label="Bioactive Compounds & Contraindications")
+                    with gr.TabItem("📊 Model Benchmark"):
+                        out_bench = gr.HTML(value=format_benchmark_html(), label="Hybrid CNN–ViT vs. Baseline CNN")
                     with gr.TabItem("⚙️ Raw Developer JSON"):
                         out_raw = gr.Code(language="json", label="Full Telemetry & Latency Breakdown")
 
@@ -532,21 +753,23 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         <div id="status-banner" class="banner"></div>
 
         <div id="metrics-chips" style="margin-bottom: 12px;"></div>
+        <div id="medicinal-summary-panel" style="margin-bottom: 14px;"></div>
 
         <!-- 4-Panel XAI Diagnostic Plot -->
         <div id="xai-container" style="display: none; margin-bottom: 16px;">
-          <h3 style="font-size: 14px; color: #38bdf8; margin-bottom: 6px;">Multimodal XAI Side-by-Side Diagnostics</h3>
+          <h3 style="font-size: 14px; color: #38bdf8; margin-bottom: 6px;">Multimodal XAI Side-by-Side Diagnostics (Grad-CAM + ViT Rollout)</h3>
           <img id="xai-img" class="xai-preview" alt="XAI Diagnostic Plot">
           <p id="afs-caption" style="font-size: 12px; color: var(--text-muted); margin-top: 6px;"></p>
         </div>
 
         <!-- Knowledge Tabs -->
-        <div class="tabs">
+        <div class="tabs" style="flex-wrap: wrap;">
           <button class="tab-btn active" onclick="switchTab(0)">📖 Taxonomy</button>
           <button class="tab-btn" onclick="switchTab(1)">🧘 Ayurveda</button>
           <button class="tab-btn" onclick="switchTab(2)">🏥 Clinical Trials</button>
           <button class="tab-btn" onclick="switchTab(3)">🧪 Phytochemistry & Safety</button>
-          <button class="tab-btn" onclick="switchTab(4)">⚙️ Developer JSON</button>
+          <button class="tab-btn" onclick="switchTab(4)">📊 Model Benchmark</button>
+          <button class="tab-btn" onclick="switchTab(5)">⚙️ Developer JSON</button>
         </div>
 
         <div id="tab-0" class="tab-content active">
@@ -582,6 +805,14 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         </div>
 
         <div id="tab-4" class="tab-content">
+          <div id="benchmark-container">
+            <div style="text-align: center; padding: 36px 12px; color: #64748b;">
+              <p style="font-size: 14px;">Loading Hybrid CNN–ViT vs. Baseline CNN benchmark results...</p>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-5" class="tab-content">
           <pre id="raw-pre">// Full JSON telemetry with subcomponent latency breakdown will render here</pre>
         </div>
       </div>
@@ -958,13 +1189,72 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       return html;
     }
 
+    async function loadBenchmarkData() {
+      const container = document.getElementById('benchmark-container');
+      try {
+        const resp = await fetch('/api/benchmark');
+        const payload = await resp.json();
+        if (payload && payload.html) {
+          container.innerHTML = payload.html;
+        } else {
+          container.innerHTML = '<p style="color:#94a3b8; padding:16px;">Benchmark data unavailable.</p>';
+        }
+      } catch (err) {
+        container.innerHTML = '<p style="color:#f87171; padding:16px;">Failed to load benchmark report.</p>';
+      }
+    }
+    window.addEventListener('DOMContentLoaded', loadBenchmarkData);
+
+    function renderMedicinalSummary(data) {
+      const el = document.getElementById('medicinal-summary-panel');
+      const ident = data.identification || {};
+      const pk = data.pharmacopoeial_knowledge || {};
+      const sum = data.executive_clinical_summary || {};
+      const clin = pk.clinical_evidence || {};
+      const inds = (clin.evaluated_indications || []).slice(0, 5);
+      const commonNames = (ident.common_names || []).slice(0, 4).join(', ') || ident.detected_species || 'N/A';
+      const indHtml = inds.length
+        ? inds.map(i => `<li>${i}</li>`).join('')
+        : '<li>Traditional ethnomedicinal reference; consult pharmacopoeia for clinical indications.</li>';
+      const pn = ident.plantnet_verification;
+      const pnBlock = pn && pn.top_alternatives && pn.top_alternatives.length
+        ? `<div style="margin-top:8px; font-size:12px; color:#38bdf8;"><strong>Pl@ntNet v2 Alternatives:</strong> ${pn.top_alternatives.slice(0,3).map(a => `<em>${a.scientific_name}</em> (${(a.score*100).toFixed(1)}%)`).join(' &bull; ')}</div>`
+        : '';
+
+      el.innerHTML = `
+        <div class="section-card" style="margin-bottom:0;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:16px; font-weight:700; color:#34d399;">🌿 ${(ident.detected_species || 'Unknown').replace(/_/g,' ')} <span style="font-size:13px; font-weight:400; color:#94a3b8;">(${commonNames})</span></div>
+              <div style="font-size:13px; color:#cbd5e1;"><em>${ident.scientific_name || 'Unknown'}</em> &bull; Family: <strong>${ident.botanical_family || 'Unknown'}</strong></div>
+            </div>
+            <span class="badge ${ident.is_uncertain ? 'badge-warning' : 'badge-primary'}">${ident.is_uncertain ? 'Pl@ntNet Verification Path' : 'Local Hybrid CNN–ViT Verified'}</span>
+          </div>
+          <div class="info-grid" style="grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+            <div class="info-item">
+              <div class="info-label">Ayurvedic & Medicinal Uses</div>
+              <div style="font-size:12.5px; color:#fbbf24; margin-bottom:4px;">${sum.ayurvedic_energetics || 'N/A'}</div>
+              <ul style="margin:0; padding-left:16px; font-size:12.5px; color:#cbd5e1;">${indHtml}</ul>
+            </div>
+            <div class="info-item">
+              <div class="info-label">Bioactives, Evidence & Safety</div>
+              <div style="font-size:12.5px; color:#38bdf8; margin-bottom:4px;"><strong>Bioactives:</strong> ${sum.primary_bioactives || 'N/A'}</div>
+              <div style="font-size:12.5px; color:#a7f3d0; margin-bottom:4px;"><strong>Evidence:</strong> ${sum.clinical_evidence_grade || 'N/A'}</div>
+              <div style="font-size:12px; color:#fca5a5;"><strong>Safety:</strong> ${sum.safety_advisory || 'Consult a qualified practitioner.'}</div>
+            </div>
+          </div>
+          ${pnBlock}
+        </div>
+      `;
+    }
+
     function renderResults(data) {
       const banner = document.getElementById('status-banner');
       banner.style.display = 'block';
       const isUncertain = data.identification.is_uncertain;
       banner.className = 'banner ' + (isUncertain ? 'banner-uncertain' : 'banner-confident');
       banner.innerHTML = `<strong>${data.status_banner}</strong><br>` +
-        `Detected: <strong>${data.identification.detected_species}</strong> (${data.identification.scientific_name}) &bull; ` +
+        `Detected: <strong>${(data.identification.detected_species || 'Unknown').replace(/_/g,' ')}</strong> (<em>${data.identification.scientific_name}</em>) &bull; ` +
         `Confidence: <strong>${data.identification.confidence_percentage}</strong> &bull; ` +
         `Organ: <strong>${data.identification.detected_organ}</strong> &bull; ` +
         `Latency: <strong>${data.latency_profile.total_latency_ms} ms</strong>`;
@@ -973,10 +1263,15 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const chips = document.getElementById('metrics-chips');
       chips.innerHTML = `
         <span class="metric-chip">Source: <strong>${data.identification.source_engine}</strong></span>
+        <span class="metric-chip">TTA Views: <strong>${data.identification.tta_views || 1}</strong></span>
         <span class="metric-chip">Top-1 Conf: <strong>${data.uncertainty_metrics.top1_confidence}</strong></span>
         <span class="metric-chip">Norm. Entropy: <strong>${data.uncertainty_metrics.normalized_entropy}</strong></span>
         <span class="metric-chip">Inference: <strong>${data.latency_profile.model_inference_ms} ms</strong></span>
+        <span class="metric-chip">XAI: <strong>${data.latency_profile.xai_generation_ms} ms</strong></span>
       `;
+
+      // Render Medicinal Uses Summary Panel
+      renderMedicinalSummary(data);
 
       // XAI Plot
       const xaiContainer = document.getElementById('xai-container');
@@ -1021,6 +1316,21 @@ class StandaloneWebHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.end_headers()
             self.wfile.write(DASHBOARD_HTML.encode("utf-8"))
+            return
+
+        # Serve Benchmark Comparison Report JSON + Rendered HTML
+        if clean_path == "api/benchmark":
+            report = load_benchmark_report()
+            payload = {
+                "status": "OK" if report else "MISSING",
+                "report": report,
+                "html": format_benchmark_html(report)
+            }
+            resp_bytes = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(resp_bytes)
             return
 
         # Serve static generated plots or dataset images
@@ -1072,6 +1382,9 @@ class StandaloneWebHandler(BaseHTTPRequestHandler):
                     generate_xai=bool(body.get("generate_xai", True)),
                     output_dir=os.path.join(WORKSPACE_ROOT, "reports", "pipeline_runs")
                 )
+
+                # Auto-segregate images with >= 80% accuracy/confidence into results/
+                auto_segregate_high_confidence(image_input, res, threshold=0.80)
 
                 resp_bytes = json.dumps(res, ensure_ascii=False).encode("utf-8")
                 self.send_response(200)

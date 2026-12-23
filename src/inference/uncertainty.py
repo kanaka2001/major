@@ -46,6 +46,59 @@ PLANTNET_ORGAN_MAP = {
     "general": "other"
 }
 
+def _load_dotenv_file(env_path: Optional[str] = None) -> Dict[str, str]:
+    """
+    Lightweight zero-dependency .env file parser.
+    Reads KEY=VALUE pairs from project root .env without requiring python-dotenv.
+    """
+    loaded: Dict[str, str] = {}
+    if env_path is None:
+        workspace_root = os.path.abspath(os.path.dirname(os.path.dirname(os.path.dirname(__file__))))
+        env_path = os.path.join(workspace_root, ".env")
+    if not os.path.isfile(env_path):
+        return loaded
+    try:
+        with open(env_path, "r", encoding="utf-8") as f:
+            for raw_line in f:
+                line = raw_line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                key, val = line.split("=", 1)
+                key = key.strip()
+                val = val.strip().strip('"').strip("'")
+                if key:
+                    loaded[key] = val
+    except OSError:
+        pass
+    return loaded
+
+
+def resolve_plantnet_api_key(explicit_key: Optional[str] = None) -> str:
+    """
+    Resolves PLANTNET_API_KEY in priority order:
+      1. Explicit constructor argument
+      2. Process environment variable
+      3. Project root .env file
+    Ignores placeholder values such as 'your_api_key_here'.
+    """
+    def _clean(k: Optional[str]) -> str:
+        if not k:
+            return ""
+        val = k.strip()
+        if val.lower() in ("your_api_key_here", "replace_me", "none", "null"):
+            return ""
+        return val
+
+    key = _clean(explicit_key)
+    if key:
+        return key
+    key = _clean(os.getenv("PLANTNET_API_KEY"))
+    if key:
+        return key
+    dotenv_vars = _load_dotenv_file()
+    return _clean(dotenv_vars.get("PLANTNET_API_KEY"))
+
+
 class UncertaintyRouter:
     """
     Intelligent Uncertainty Detector & Multitask Routing Engine.
@@ -58,11 +111,13 @@ class UncertaintyRouter:
         confidence_threshold: float = 0.60,
         entropy_threshold: float = 0.45,
         plantnet_api_key: Optional[str] = None,
-        device: Optional[Union[str, torch.device]] = None
+        device: Optional[Union[str, torch.device]] = None,
+        use_channels_last: bool = True
     ):
         self.confidence_threshold = float(confidence_threshold)
         self.entropy_threshold = float(entropy_threshold)
-        self.plantnet_api_key = plantnet_api_key or os.getenv("PLANTNET_API_KEY", "")
+        self.plantnet_api_key = resolve_plantnet_api_key(plantnet_api_key)
+        self.use_channels_last = bool(use_channels_last)
 
         if device is None:
             self.device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -110,9 +165,22 @@ class UncertaintyRouter:
                 print("UncertaintyRouter: Warning — checkpoint not found, initialized with default weights.")
 
         self.model.eval()
+        if self.use_channels_last:
+            try:
+                self.model = self.model.to(memory_format=torch.channels_last)
+            except Exception:
+                self.use_channels_last = False
 
         self.eval_transform = transforms.Compose([
             transforms.Resize((224, 224), interpolation=transforms.InterpolationMode.BILINEAR),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)
+        ])
+
+        # Center-crop view for 3-View Test-Time Augmentation (TTA)
+        self.tta_center_crop_transform = transforms.Compose([
+            transforms.Resize(256, interpolation=transforms.InterpolationMode.BILINEAR),
+            transforms.CenterCrop((224, 224)),
             transforms.ToTensor(),
             transforms.Normalize(mean=IMAGENET_MEAN, std=IMAGENET_STD)
         ])
@@ -157,19 +225,77 @@ class UncertaintyRouter:
         else:
             raise TypeError(f"Unsupported image_input type: {type(image_input)}")
 
+        if self.use_channels_last and tensor.dim() == 4:
+            tensor = tensor.to(memory_format=torch.channels_last)
         return tensor, file_path
 
-    @torch.no_grad()
-    def predict_local(self, input_tensor: torch.Tensor) -> Dict[str, Any]:
+    def _prepare_tta_batch(self, image_input: Union[str, Image.Image, torch.Tensor]) -> Tuple[torch.Tensor, Optional[str], int]:
         """
-        Executes local inference on Hybrid CNN–ViT model.
+        Builds a lightweight 3-View Test-Time Augmentation (TTA) batch:
+          View 1: Original resized 224x224 RGB image
+          View 2: Horizontally flipped 224x224 RGB image
+          View 3: Center-cropped 224x224 view (from 256px shorter side)
+        Returns (batched_tensor [3, 3, 224, 224], file_path, num_views).
         """
-        out = self.model(input_tensor)
-        species_logits = out["species_logits"]
-        organ_logits = out["organ_logits"]
+        file_path = None
+        if isinstance(image_input, str):
+            file_path = image_input
+            pil_rgb = safe_load_rgb_image(image_input)
+            v1 = self.eval_transform(pil_rgb)
+            v2 = torch.flip(v1, dims=[-1])
+            v3 = self.tta_center_crop_transform(pil_rgb)
+            batch = torch.stack([v1, v2, v3], dim=0).to(self.device)
+            num_views = 3
+        elif isinstance(image_input, Image.Image):
+            pil_rgb = image_input.convert("RGB")
+            v1 = self.eval_transform(pil_rgb)
+            v2 = torch.flip(v1, dims=[-1])
+            v3 = self.tta_center_crop_transform(pil_rgb)
+            batch = torch.stack([v1, v2, v3], dim=0).to(self.device)
+            num_views = 3
+        elif isinstance(image_input, torch.Tensor):
+            base = image_input.unsqueeze(0) if image_input.dim() == 3 else image_input
+            base = base.to(self.device)
+            if base.size(0) == 1 and base.size(-2) == 224 and base.size(-1) == 224:
+                v1 = base[0]
+                v2 = torch.flip(v1, dims=[-1])
+                # Slight center crop (196x196 -> upsampled to 224x224)
+                crop = v1[:, 14:210, 14:210].unsqueeze(0)
+                v3 = F.interpolate(crop, size=(224, 224), mode="bilinear", align_corners=False)[0]
+                batch = torch.stack([v1, v2, v3], dim=0)
+                num_views = 3
+            else:
+                batch = base
+                num_views = 1
+        else:
+            raise TypeError(f"Unsupported image_input type: {type(image_input)}")
 
-        species_probs = F.softmax(species_logits, dim=-1)[0]
-        organ_probs = F.softmax(organ_logits, dim=-1)[0]
+        if self.use_channels_last and batch.dim() == 4:
+            batch = batch.to(memory_format=torch.channels_last)
+        return batch, file_path, num_views
+
+    def predict_local(self, input_tensor: torch.Tensor, tta_views: int = 1) -> Dict[str, Any]:
+        """
+        Executes local inference on Hybrid CNN–ViT model inside torch.inference_mode().
+        When input_tensor is a multi-view TTA batch ([V, 3, 224, 224]), averages
+        calibrated softmax probabilities across all V views.
+        """
+        if self.use_channels_last and input_tensor.dim() == 4:
+            input_tensor = input_tensor.to(memory_format=torch.channels_last)
+
+        with torch.inference_mode():
+            out = self.model(input_tensor)
+            species_logits = out["species_logits"]
+            organ_logits = out["organ_logits"]
+
+            if species_logits.size(0) > 1:
+                species_probs = F.softmax(species_logits, dim=-1).mean(dim=0)
+                organ_probs = F.softmax(organ_logits, dim=-1).mean(dim=0)
+                actual_views = int(species_logits.size(0))
+            else:
+                species_probs = F.softmax(species_logits, dim=-1)[0]
+                organ_probs = F.softmax(organ_logits, dim=-1)[0]
+                actual_views = int(tta_views)
 
         top1_conf, norm_entropy = self.compute_uncertainty_metrics(species_probs.unsqueeze(0))
 
@@ -183,7 +309,7 @@ class UncertaintyRouter:
                 "confidence": round(float(prob), 4)
             })
 
-        pred_organ_idx = int(organ_logits.argmax(dim=-1).item())
+        pred_organ_idx = int(organ_probs.argmax(dim=-1).item())
         pred_organ_name = self.idx_to_part.get(pred_organ_idx, f"Part_{pred_organ_idx}")
         organ_conf = float(organ_probs[pred_organ_idx].item())
 
@@ -195,7 +321,9 @@ class UncertaintyRouter:
             "organ": pred_organ_name,
             "organ_idx": pred_organ_idx,
             "organ_confidence": round(organ_conf, 4),
-            "top5_candidates": top5_candidates
+            "top5_candidates": top5_candidates,
+            "tta_views": actual_views,
+            "memory_format": "channels_last" if self.use_channels_last else "contiguous"
         }
 
     def query_plantnet_api(self, image_path: Optional[str], organ: str = "leaf") -> Dict[str, Any]:
@@ -250,14 +378,32 @@ class UncertaintyRouter:
 
             with urllib.request.urlopen(req, timeout=10.0) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
+                parsed_results = []
+                for item in data.get("results", [])[:5]:
+                    sp_info = item.get("species", {})
+                    parsed_results.append({
+                        "scientific_name": sp_info.get("scientificNameWithoutAuthor") or sp_info.get("scientificName"),
+                        "common_names": sp_info.get("commonNames", []),
+                        "family": (sp_info.get("family") or {}).get("scientificNameWithoutAuthor", "Unknown"),
+                        "genus": (sp_info.get("genus") or {}).get("scientificNameWithoutAuthor", "Unknown"),
+                        "score": round(float(item.get("score", 0.0)), 4)
+                    })
+
                 best_match = data.get("bestMatch")
-                if not best_match and data.get("results"):
-                    first_sp = data["results"][0].get("species", {})
-                    best_match = first_sp.get("scientificNameWithoutAuthor") or first_sp.get("scientificName")
+                top_result = parsed_results[0] if parsed_results else {}
+                if not best_match and top_result:
+                    best_match = top_result.get("scientific_name")
+
                 return {
                     "status": "success",
                     "provider": "plantnet_v2_live_api",
                     "bestMatch": best_match,
+                    "scientific_name": top_result.get("scientific_name", best_match),
+                    "common_names": top_result.get("common_names", []),
+                    "family": top_result.get("family", "Unknown"),
+                    "confidence_score": top_result.get("score", 0.0),
+                    "top_alternatives": parsed_results,
+                    "organ_sent": pn_organ,
                     "response": data
                 }
 
@@ -345,14 +491,19 @@ class UncertaintyRouter:
     def route(
         self,
         image_input: Union[str, Image.Image, torch.Tensor],
-        organ_hint: Optional[str] = None
+        organ_hint: Optional[str] = None,
+        use_tta: bool = True
     ) -> Dict[str, Any]:
         """
-        Evaluates input through local Hybrid CNN–ViT model, calculates uncertainty metrics,
-        and routes between local inference and Pl@ntNet API fallback.
+        Evaluates input through local Hybrid CNN–ViT model (with optional 3-View TTA),
+        calculates uncertainty metrics, and routes between local inference and Pl@ntNet API fallback.
         """
-        input_tensor, file_path = self._prepare_tensor(image_input)
-        local_res = self.predict_local(input_tensor)
+        if use_tta:
+            input_tensor, file_path, n_views = self._prepare_tta_batch(image_input)
+        else:
+            input_tensor, file_path = self._prepare_tensor(image_input)
+            n_views = 1
+        local_res = self.predict_local(input_tensor, tta_views=n_views)
 
         c = local_res["confidence"]
         h = local_res["normalized_entropy"]
@@ -387,7 +538,9 @@ class UncertaintyRouter:
                     "organ": local_res["organ"],
                     "organ_idx": local_res["organ_idx"],
                     "organ_confidence": local_res["organ_confidence"],
-                    "top5_candidates": local_res["top5_candidates"]
+                    "top5_candidates": local_res["top5_candidates"],
+                    "tta_views": local_res["tta_views"],
+                    "memory_format": local_res["memory_format"]
                 },
                 "fallback_payload": None
             }
@@ -422,7 +575,9 @@ class UncertaintyRouter:
                     "organ": local_res["organ"],
                     "organ_idx": local_res["organ_idx"],
                     "organ_confidence": local_res["organ_confidence"],
-                    "top5_candidates": local_res["top5_candidates"]
+                    "top5_candidates": local_res["top5_candidates"],
+                    "tta_views": local_res["tta_views"],
+                    "memory_format": local_res["memory_format"]
                 },
                 "fallback_payload": fallback_res
             }

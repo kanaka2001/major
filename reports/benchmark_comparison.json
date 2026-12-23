@@ -1,0 +1,1006 @@
+{
+  "benchmark_title": "Hybrid CNN\u2013ViT vs. Baseline CNN (Standalone MobileNetV2)",
+  "timestamp": "2026-12-22 16:50:23 UTC",
+  "zero_leakage_verified": true,
+  "preprocessing": "224x224 RGB, Bilinear Resize, ImageNet Normalization",
+  "device": "cpu",
+  "split_sizes": {
+    "train_shared": 3575,
+    "val_evaluated": 803,
+    "test_unseen_evaluated": 803,
+    "curated_species_count": 14,
+    "core_focus_species": [
+      "Aloe_Vera",
+      "Ginger",
+      "Tulsi"
+    ]
+  },
+  "models": {
+    "baseline_mobilenetv2": {
+      "name": "Baseline CNN (Standalone MobileNetV2)",
+      "parameters_m": 3.76,
+      "flops_g": 0.602,
+      "latency_ms_1view": 9.02,
+      "train_seconds": 178.62,
+      "val": {
+        "full_multi_species": {
+          "samples": 803,
+          "top1_accuracy_pct": 88.17,
+          "top5_accuracy_pct": 98.75,
+          "macro_precision_pct": 88.05,
+          "macro_recall_pct": 89.7,
+          "macro_f1": 0.8859,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 74,
+              "accuracy_pct": 92.5,
+              "precision_pct": 89.16,
+              "recall_pct": 92.5,
+              "f1_score": 0.908
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 80.0,
+              "recall_pct": 100.0,
+              "f1_score": 0.8889
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 52,
+              "accuracy_pct": 65.0,
+              "precision_pct": 83.87,
+              "recall_pct": 65.0,
+              "f1_score": 0.7324
+            },
+            "Neem": {
+              "support": 60,
+              "correct": 47,
+              "accuracy_pct": 78.33,
+              "precision_pct": 74.6,
+              "recall_pct": 78.33,
+              "f1_score": 0.7642
+            },
+            "Turmeric": {
+              "support": 60,
+              "correct": 57,
+              "accuracy_pct": 95.0,
+              "precision_pct": 95.0,
+              "recall_pct": 95.0,
+              "f1_score": 0.95
+            },
+            "Ashwagandha": {
+              "support": 60,
+              "correct": 60,
+              "accuracy_pct": 100.0,
+              "precision_pct": 96.77,
+              "recall_pct": 100.0,
+              "f1_score": 0.9836
+            },
+            "Moringa": {
+              "support": 60,
+              "correct": 46,
+              "accuracy_pct": 76.67,
+              "precision_pct": 93.88,
+              "recall_pct": 76.67,
+              "f1_score": 0.844
+            },
+            "Centella_Asiatica": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 84.85,
+              "recall_pct": 93.33,
+              "f1_score": 0.8889
+            },
+            "Hibiscus": {
+              "support": 60,
+              "correct": 52,
+              "accuracy_pct": 86.67,
+              "precision_pct": 89.66,
+              "recall_pct": 86.67,
+              "f1_score": 0.8814
+            },
+            "Catharanthus_Roseus": {
+              "support": 60,
+              "correct": 60,
+              "accuracy_pct": 100.0,
+              "precision_pct": 95.24,
+              "recall_pct": 100.0,
+              "f1_score": 0.9756
+            },
+            "Mango": {
+              "support": 60,
+              "correct": 54,
+              "accuracy_pct": 90.0,
+              "precision_pct": 87.1,
+              "recall_pct": 90.0,
+              "f1_score": 0.8852
+            },
+            "Guava": {
+              "support": 60,
+              "correct": 54,
+              "accuracy_pct": 90.0,
+              "precision_pct": 88.52,
+              "recall_pct": 90.0,
+              "f1_score": 0.8926
+            },
+            "Lemon": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 85.48,
+              "recall_pct": 88.33,
+              "f1_score": 0.8689
+            },
+            "Tomato": {
+              "support": 31,
+              "correct": 31,
+              "accuracy_pct": 100.0,
+              "precision_pct": 88.57,
+              "recall_pct": 100.0,
+              "f1_score": 0.9394
+            }
+          }
+        },
+        "core_focus": {
+          "samples": 172,
+          "top1_accuracy_pct": 80.23,
+          "top5_accuracy_pct": 98.26,
+          "macro_precision_pct": 96.56,
+          "macro_recall_pct": 85.83,
+          "macro_f1": 0.8989,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 74,
+              "accuracy_pct": 92.5,
+              "precision_pct": 97.37,
+              "recall_pct": 92.5,
+              "f1_score": 0.9487
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 92.31,
+              "recall_pct": 100.0,
+              "f1_score": 0.96
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 52,
+              "accuracy_pct": 65.0,
+              "precision_pct": 100.0,
+              "recall_pct": 65.0,
+              "f1_score": 0.7879
+            }
+          },
+          "confusion_matrix": [
+            {
+              "true_species": "Aloe_Vera",
+              "predictions": {
+                "Aloe_Vera": 74,
+                "Ginger": 1,
+                "Tulsi": 0,
+                "Other": 5
+              }
+            },
+            {
+              "true_species": "Ginger",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 12,
+                "Tulsi": 0,
+                "Other": 0
+              }
+            },
+            {
+              "true_species": "Tulsi",
+              "predictions": {
+                "Aloe_Vera": 2,
+                "Ginger": 0,
+                "Tulsi": 52,
+                "Other": 26
+              }
+            }
+          ]
+        }
+      },
+      "test": {
+        "full_multi_species": {
+          "samples": 803,
+          "top1_accuracy_pct": 87.67,
+          "top5_accuracy_pct": 98.01,
+          "macro_precision_pct": 87.39,
+          "macro_recall_pct": 88.66,
+          "macro_f1": 0.8772,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 91.25,
+              "recall_pct": 91.25,
+              "f1_score": 0.9125
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 75.0,
+              "recall_pct": 100.0,
+              "f1_score": 0.8571
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 57,
+              "accuracy_pct": 71.25,
+              "precision_pct": 91.94,
+              "recall_pct": 71.25,
+              "f1_score": 0.8028
+            },
+            "Neem": {
+              "support": 60,
+              "correct": 44,
+              "accuracy_pct": 73.33,
+              "precision_pct": 67.69,
+              "recall_pct": 73.33,
+              "f1_score": 0.704
+            },
+            "Turmeric": {
+              "support": 60,
+              "correct": 59,
+              "accuracy_pct": 98.33,
+              "precision_pct": 100.0,
+              "recall_pct": 98.33,
+              "f1_score": 0.9916
+            },
+            "Ashwagandha": {
+              "support": 60,
+              "correct": 57,
+              "accuracy_pct": 95.0,
+              "precision_pct": 91.94,
+              "recall_pct": 95.0,
+              "f1_score": 0.9344
+            },
+            "Moringa": {
+              "support": 60,
+              "correct": 55,
+              "accuracy_pct": 91.67,
+              "precision_pct": 90.16,
+              "recall_pct": 91.67,
+              "f1_score": 0.9091
+            },
+            "Centella_Asiatica": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 87.5,
+              "recall_pct": 93.33,
+              "f1_score": 0.9032
+            },
+            "Hibiscus": {
+              "support": 60,
+              "correct": 44,
+              "accuracy_pct": 73.33,
+              "precision_pct": 86.27,
+              "recall_pct": 73.33,
+              "f1_score": 0.7928
+            },
+            "Catharanthus_Roseus": {
+              "support": 60,
+              "correct": 59,
+              "accuracy_pct": 98.33,
+              "precision_pct": 93.65,
+              "recall_pct": 98.33,
+              "f1_score": 0.9593
+            },
+            "Mango": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 90.32,
+              "recall_pct": 93.33,
+              "f1_score": 0.918
+            },
+            "Guava": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 92.98,
+              "recall_pct": 88.33,
+              "f1_score": 0.906
+            },
+            "Lemon": {
+              "support": 60,
+              "correct": 52,
+              "accuracy_pct": 86.67,
+              "precision_pct": 77.61,
+              "recall_pct": 86.67,
+              "f1_score": 0.8189
+            },
+            "Tomato": {
+              "support": 31,
+              "correct": 27,
+              "accuracy_pct": 87.1,
+              "precision_pct": 87.1,
+              "recall_pct": 87.1,
+              "f1_score": 0.871
+            }
+          }
+        },
+        "core_focus": {
+          "samples": 172,
+          "top1_accuracy_pct": 82.56,
+          "top5_accuracy_pct": 98.84,
+          "macro_precision_pct": 99.55,
+          "macro_recall_pct": 87.5,
+          "macro_f1": 0.9267,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 98.65,
+              "recall_pct": 91.25,
+              "f1_score": 0.9481
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 100.0,
+              "recall_pct": 100.0,
+              "f1_score": 1.0
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 57,
+              "accuracy_pct": 71.25,
+              "precision_pct": 100.0,
+              "recall_pct": 71.25,
+              "f1_score": 0.8321
+            }
+          },
+          "confusion_matrix": [
+            {
+              "true_species": "Aloe_Vera",
+              "predictions": {
+                "Aloe_Vera": 73,
+                "Ginger": 0,
+                "Tulsi": 0,
+                "Other": 7
+              }
+            },
+            {
+              "true_species": "Ginger",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 12,
+                "Tulsi": 0,
+                "Other": 0
+              }
+            },
+            {
+              "true_species": "Tulsi",
+              "predictions": {
+                "Aloe_Vera": 1,
+                "Ginger": 0,
+                "Tulsi": 57,
+                "Other": 22
+              }
+            }
+          ]
+        }
+      },
+      "ood_noise": {
+        "uniform_rgb_noise": {
+          "confidence_pct": 0.19,
+          "normalized_entropy": 0.9996,
+          "triggers_fallback": true
+        },
+        "gaussian_noise": {
+          "confidence_pct": 0.29,
+          "normalized_entropy": 0.9995,
+          "triggers_fallback": true
+        }
+      }
+    },
+    "hybrid_cnn_vit": {
+      "name": "Proposed Hybrid CNN\u2013ViT (MobileNetV2 + 6-Block ViT)",
+      "parameters_m": 17.67,
+      "flops_g": 5.39,
+      "latency_ms_1view": 28.66,
+      "latency_ms_3view_tta": 74.98,
+      "val": {
+        "full_multi_species": {
+          "samples": 803,
+          "top1_accuracy_pct": 87.17,
+          "top5_accuracy_pct": 98.75,
+          "macro_precision_pct": 86.96,
+          "macro_recall_pct": 88.56,
+          "macro_f1": 0.8753,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 92.41,
+              "recall_pct": 91.25,
+              "f1_score": 0.9182
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 80.0,
+              "recall_pct": 100.0,
+              "f1_score": 0.8889
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 52,
+              "accuracy_pct": 65.0,
+              "precision_pct": 83.87,
+              "recall_pct": 65.0,
+              "f1_score": 0.7324
+            },
+            "Neem": {
+              "support": 60,
+              "correct": 47,
+              "accuracy_pct": 78.33,
+              "precision_pct": 83.93,
+              "recall_pct": 78.33,
+              "f1_score": 0.8103
+            },
+            "Turmeric": {
+              "support": 60,
+              "correct": 58,
+              "accuracy_pct": 96.67,
+              "precision_pct": 95.08,
+              "recall_pct": 96.67,
+              "f1_score": 0.9587
+            },
+            "Ashwagandha": {
+              "support": 60,
+              "correct": 60,
+              "accuracy_pct": 100.0,
+              "precision_pct": 96.77,
+              "recall_pct": 100.0,
+              "f1_score": 0.9836
+            },
+            "Moringa": {
+              "support": 60,
+              "correct": 52,
+              "accuracy_pct": 86.67,
+              "precision_pct": 78.79,
+              "recall_pct": 86.67,
+              "f1_score": 0.8254
+            },
+            "Centella_Asiatica": {
+              "support": 60,
+              "correct": 55,
+              "accuracy_pct": 91.67,
+              "precision_pct": 80.88,
+              "recall_pct": 91.67,
+              "f1_score": 0.8594
+            },
+            "Hibiscus": {
+              "support": 60,
+              "correct": 51,
+              "accuracy_pct": 85.0,
+              "precision_pct": 83.61,
+              "recall_pct": 85.0,
+              "f1_score": 0.843
+            },
+            "Catharanthus_Roseus": {
+              "support": 60,
+              "correct": 57,
+              "accuracy_pct": 95.0,
+              "precision_pct": 98.28,
+              "recall_pct": 95.0,
+              "f1_score": 0.9661
+            },
+            "Mango": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 86.89,
+              "recall_pct": 88.33,
+              "f1_score": 0.876
+            },
+            "Guava": {
+              "support": 60,
+              "correct": 52,
+              "accuracy_pct": 86.67,
+              "precision_pct": 91.23,
+              "recall_pct": 86.67,
+              "f1_score": 0.8889
+            },
+            "Lemon": {
+              "support": 60,
+              "correct": 49,
+              "accuracy_pct": 81.67,
+              "precision_pct": 77.78,
+              "recall_pct": 81.67,
+              "f1_score": 0.7967
+            },
+            "Tomato": {
+              "support": 31,
+              "correct": 29,
+              "accuracy_pct": 93.55,
+              "precision_pct": 87.88,
+              "recall_pct": 93.55,
+              "f1_score": 0.9062
+            }
+          }
+        },
+        "core_focus": {
+          "samples": 172,
+          "top1_accuracy_pct": 79.65,
+          "top5_accuracy_pct": 98.26,
+          "macro_precision_pct": 96.99,
+          "macro_recall_pct": 85.42,
+          "macro_f1": 0.8986,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 98.65,
+              "recall_pct": 91.25,
+              "f1_score": 0.9481
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 92.31,
+              "recall_pct": 100.0,
+              "f1_score": 0.96
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 52,
+              "accuracy_pct": 65.0,
+              "precision_pct": 100.0,
+              "recall_pct": 65.0,
+              "f1_score": 0.7879
+            }
+          },
+          "confusion_matrix": [
+            {
+              "true_species": "Aloe_Vera",
+              "predictions": {
+                "Aloe_Vera": 73,
+                "Ginger": 1,
+                "Tulsi": 0,
+                "Other": 6
+              }
+            },
+            {
+              "true_species": "Ginger",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 12,
+                "Tulsi": 0,
+                "Other": 0
+              }
+            },
+            {
+              "true_species": "Tulsi",
+              "predictions": {
+                "Aloe_Vera": 1,
+                "Ginger": 0,
+                "Tulsi": 52,
+                "Other": 27
+              }
+            }
+          ]
+        }
+      },
+      "test": {
+        "full_multi_species": {
+          "samples": 803,
+          "top1_accuracy_pct": 85.68,
+          "top5_accuracy_pct": 98.88,
+          "macro_precision_pct": 84.84,
+          "macro_recall_pct": 86.23,
+          "macro_f1": 0.8523,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 87.95,
+              "recall_pct": 91.25,
+              "f1_score": 0.8957
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 11,
+              "accuracy_pct": 91.67,
+              "precision_pct": 73.33,
+              "recall_pct": 91.67,
+              "f1_score": 0.8148
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 55,
+              "accuracy_pct": 68.75,
+              "precision_pct": 82.09,
+              "recall_pct": 68.75,
+              "f1_score": 0.7483
+            },
+            "Neem": {
+              "support": 60,
+              "correct": 40,
+              "accuracy_pct": 66.67,
+              "precision_pct": 76.92,
+              "recall_pct": 66.67,
+              "f1_score": 0.7143
+            },
+            "Turmeric": {
+              "support": 60,
+              "correct": 58,
+              "accuracy_pct": 96.67,
+              "precision_pct": 100.0,
+              "recall_pct": 96.67,
+              "f1_score": 0.9831
+            },
+            "Ashwagandha": {
+              "support": 60,
+              "correct": 58,
+              "accuracy_pct": 96.67,
+              "precision_pct": 96.67,
+              "recall_pct": 96.67,
+              "f1_score": 0.9667
+            },
+            "Moringa": {
+              "support": 60,
+              "correct": 52,
+              "accuracy_pct": 86.67,
+              "precision_pct": 86.67,
+              "recall_pct": 86.67,
+              "f1_score": 0.8667
+            },
+            "Centella_Asiatica": {
+              "support": 60,
+              "correct": 57,
+              "accuracy_pct": 95.0,
+              "precision_pct": 83.82,
+              "recall_pct": 95.0,
+              "f1_score": 0.8906
+            },
+            "Hibiscus": {
+              "support": 60,
+              "correct": 43,
+              "accuracy_pct": 71.67,
+              "precision_pct": 82.69,
+              "recall_pct": 71.67,
+              "f1_score": 0.7679
+            },
+            "Catharanthus_Roseus": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 93.33,
+              "recall_pct": 93.33,
+              "f1_score": 0.9333
+            },
+            "Mango": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 82.81,
+              "recall_pct": 88.33,
+              "f1_score": 0.8548
+            },
+            "Guava": {
+              "support": 60,
+              "correct": 50,
+              "accuracy_pct": 83.33,
+              "precision_pct": 92.59,
+              "recall_pct": 83.33,
+              "f1_score": 0.8772
+            },
+            "Lemon": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 76.71,
+              "recall_pct": 93.33,
+              "f1_score": 0.8421
+            },
+            "Tomato": {
+              "support": 31,
+              "correct": 26,
+              "accuracy_pct": 83.87,
+              "precision_pct": 72.22,
+              "recall_pct": 83.87,
+              "f1_score": 0.7761
+            }
+          }
+        },
+        "core_focus": {
+          "samples": 172,
+          "top1_accuracy_pct": 80.81,
+          "top5_accuracy_pct": 98.84,
+          "macro_precision_pct": 97.22,
+          "macro_recall_pct": 83.89,
+          "macro_f1": 0.8952,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 73,
+              "accuracy_pct": 91.25,
+              "precision_pct": 100.0,
+              "recall_pct": 91.25,
+              "f1_score": 0.9542
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 11,
+              "accuracy_pct": 91.67,
+              "precision_pct": 91.67,
+              "recall_pct": 91.67,
+              "f1_score": 0.9167
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 55,
+              "accuracy_pct": 68.75,
+              "precision_pct": 100.0,
+              "recall_pct": 68.75,
+              "f1_score": 0.8148
+            }
+          },
+          "confusion_matrix": [
+            {
+              "true_species": "Aloe_Vera",
+              "predictions": {
+                "Aloe_Vera": 73,
+                "Ginger": 1,
+                "Tulsi": 0,
+                "Other": 6
+              }
+            },
+            {
+              "true_species": "Ginger",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 11,
+                "Tulsi": 0,
+                "Other": 1
+              }
+            },
+            {
+              "true_species": "Tulsi",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 0,
+                "Tulsi": 55,
+                "Other": 25
+              }
+            }
+          ]
+        }
+      },
+      "test_3view_tta": {
+        "full_multi_species": {
+          "samples": 803,
+          "top1_accuracy_pct": 89.66,
+          "top5_accuracy_pct": 99.5,
+          "macro_precision_pct": 89.9,
+          "macro_recall_pct": 90.47,
+          "macro_f1": 0.8998,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 76,
+              "accuracy_pct": 95.0,
+              "precision_pct": 88.37,
+              "recall_pct": 95.0,
+              "f1_score": 0.9157
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 92.31,
+              "recall_pct": 100.0,
+              "f1_score": 0.96
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 61,
+              "accuracy_pct": 76.25,
+              "precision_pct": 85.92,
+              "recall_pct": 76.25,
+              "f1_score": 0.8079
+            },
+            "Neem": {
+              "support": 60,
+              "correct": 45,
+              "accuracy_pct": 75.0,
+              "precision_pct": 91.84,
+              "recall_pct": 75.0,
+              "f1_score": 0.8257
+            },
+            "Turmeric": {
+              "support": 60,
+              "correct": 60,
+              "accuracy_pct": 100.0,
+              "precision_pct": 100.0,
+              "recall_pct": 100.0,
+              "f1_score": 1.0
+            },
+            "Ashwagandha": {
+              "support": 60,
+              "correct": 57,
+              "accuracy_pct": 95.0,
+              "precision_pct": 98.28,
+              "recall_pct": 95.0,
+              "f1_score": 0.9661
+            },
+            "Moringa": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 85.48,
+              "recall_pct": 88.33,
+              "f1_score": 0.8689
+            },
+            "Centella_Asiatica": {
+              "support": 60,
+              "correct": 59,
+              "accuracy_pct": 98.33,
+              "precision_pct": 93.65,
+              "recall_pct": 98.33,
+              "f1_score": 0.9593
+            },
+            "Hibiscus": {
+              "support": 60,
+              "correct": 46,
+              "accuracy_pct": 76.67,
+              "precision_pct": 86.79,
+              "recall_pct": 76.67,
+              "f1_score": 0.8142
+            },
+            "Catharanthus_Roseus": {
+              "support": 60,
+              "correct": 59,
+              "accuracy_pct": 98.33,
+              "precision_pct": 96.72,
+              "recall_pct": 98.33,
+              "f1_score": 0.9752
+            },
+            "Mango": {
+              "support": 60,
+              "correct": 56,
+              "accuracy_pct": 93.33,
+              "precision_pct": 84.85,
+              "recall_pct": 93.33,
+              "f1_score": 0.8889
+            },
+            "Guava": {
+              "support": 60,
+              "correct": 53,
+              "accuracy_pct": 88.33,
+              "precision_pct": 94.64,
+              "recall_pct": 88.33,
+              "f1_score": 0.9138
+            },
+            "Lemon": {
+              "support": 60,
+              "correct": 55,
+              "accuracy_pct": 91.67,
+              "precision_pct": 79.71,
+              "recall_pct": 91.67,
+              "f1_score": 0.8527
+            },
+            "Tomato": {
+              "support": 31,
+              "correct": 28,
+              "accuracy_pct": 90.32,
+              "precision_pct": 80.0,
+              "recall_pct": 90.32,
+              "f1_score": 0.8485
+            }
+          }
+        },
+        "core_focus": {
+          "samples": 172,
+          "top1_accuracy_pct": 86.63,
+          "top5_accuracy_pct": 99.42,
+          "macro_precision_pct": 100.0,
+          "macro_recall_pct": 90.42,
+          "macro_f1": 0.9465,
+          "per_class": {
+            "Aloe_Vera": {
+              "support": 80,
+              "correct": 76,
+              "accuracy_pct": 95.0,
+              "precision_pct": 100.0,
+              "recall_pct": 95.0,
+              "f1_score": 0.9744
+            },
+            "Ginger": {
+              "support": 12,
+              "correct": 12,
+              "accuracy_pct": 100.0,
+              "precision_pct": 100.0,
+              "recall_pct": 100.0,
+              "f1_score": 1.0
+            },
+            "Tulsi": {
+              "support": 80,
+              "correct": 61,
+              "accuracy_pct": 76.25,
+              "precision_pct": 100.0,
+              "recall_pct": 76.25,
+              "f1_score": 0.8652
+            }
+          },
+          "confusion_matrix": [
+            {
+              "true_species": "Aloe_Vera",
+              "predictions": {
+                "Aloe_Vera": 76,
+                "Ginger": 0,
+                "Tulsi": 0,
+                "Other": 4
+              }
+            },
+            {
+              "true_species": "Ginger",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 12,
+                "Tulsi": 0,
+                "Other": 0
+              }
+            },
+            {
+              "true_species": "Tulsi",
+              "predictions": {
+                "Aloe_Vera": 0,
+                "Ginger": 0,
+                "Tulsi": 61,
+                "Other": 19
+              }
+            }
+          ]
+        }
+      },
+      "ood_noise": {
+        "uniform_rgb_noise": {
+          "confidence_pct": 0.17,
+          "normalized_entropy": 0.9997,
+          "triggers_fallback": true
+        },
+        "gaussian_noise": {
+          "confidence_pct": 0.84,
+          "normalized_entropy": 0.9973,
+          "triggers_fallback": true
+        }
+      }
+    }
+  },
+  "ablation_insight": {
+    "val_top1_acc_gain_pct": -1.0,
+    "test_top1_acc_gain_pct": -1.99,
+    "test_tta_top1_acc_gain_pct": 1.99,
+    "test_top5_acc_gain_pct": 0.87,
+    "test_macro_f1_gain": -0.0249,
+    "test_tta_macro_f1_gain": 0.0226,
+    "core_focus_val_acc_gain_pct": -0.58,
+    "core_focus_test_acc_gain_pct": -1.75,
+    "core_focus_test_tta_acc_gain_pct": 4.07,
+    "tta_over_single_view_test_gain_pct": 3.98
+  },
+  "total_benchmark_seconds": 358.36
+}

@@ -1,0 +1,16 @@
+{
+  "timestamp": "2026-11-14 15:19:04",
+  "source": "uploads",
+  "threshold_applied": 0.8,
+  "threshold_percentage": "80.0%",
+  "total_evaluated": 15,
+  "total_segregated": 6,
+  "segregation_rate": "40.00%",
+  "output_directory": "/home/madhu/Downloads/zip/results",
+  "manifest_csv": "/home/madhu/Downloads/zip/results/segregation_manifest.csv",
+  "species_counts": {
+    "Tomato": 2,
+    "Aloe_Vera": 3,
+    "Turmeric": 1
+  }
+}

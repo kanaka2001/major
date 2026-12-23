@@ -1,0 +1,16 @@
+filename,original_path,predicted_species,confidence,confidence_percentage,ground_truth,is_correct_prediction,segregated,destination_path
+temp_1794597516265.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794597516265.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794601963368.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794601963368.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794603454419.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794603454419.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794624005001.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794624005001.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794624504360.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794624504360.jpg,Aloe_Vera,0.0044,0.44%,,,False,
+temp_1794624671074.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794624671074.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794629539564.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794629539564.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794629554971.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794629554971.jpg,Moringa,0.0038,0.38%,,,False,
+temp_1794632366716.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/temp_1794632366716.jpg,Moringa,0.0038,0.38%,,,False,
+upload_532746.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_532746.jpg,Tomato,0.9966,99.66%,,,True,/home/madhu/Downloads/zip/results/Tomato/upload_532746_conf_99pct.jpg
+upload_542248.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_542248.jpg,Tomato,0.9993,99.93%,,,True,/home/madhu/Downloads/zip/results/Tomato/upload_542248_conf_99pct.jpg
+upload_610925.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_610925.jpg,Aloe_Vera,0.9953,99.53%,,,True,/home/madhu/Downloads/zip/results/Aloe_Vera/upload_610925_conf_99pct.jpg
+upload_617099.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_617099.jpg,Aloe_Vera,0.9953,99.53%,,,True,/home/madhu/Downloads/zip/results/Aloe_Vera/upload_617099_conf_99pct.jpg
+upload_656845.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_656845.jpg,Aloe_Vera,0.9953,99.53%,,,True,/home/madhu/Downloads/zip/results/Aloe_Vera/upload_656845_conf_99pct.jpg
+upload_7277.jpg,/home/madhu/Downloads/zip/reports/pipeline_runs/upload_7277.jpg,Turmeric,0.9965,99.65%,,,True,/home/madhu/Downloads/zip/results/Turmeric/upload_7277_conf_99pct.jpg

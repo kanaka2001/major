@@ -49,4 +49,8 @@ Turmeric Plant Disease*
 Thumbs.db
 reports/pipeline_runs/*.jpg
 reports/pipeline_runs/*.png
+results/**/*.jpg
+results/**/*.png
+results/*.jpg
+results/*.png
 
